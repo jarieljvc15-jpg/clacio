@@ -299,6 +299,13 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--primary);font-weigh
   .stat-grid{grid-template-columns:1fr}
   .stat-card.full{grid-column:span 1}
 }
+
+/* === NEW: Expenses === */
+.net-positive .val{color:var(--success)}
+.net-negative .val{color:var(--danger)}
+.badge.cat{background:#FEF3C7;color:#92400E}
+.badge.exp-src{background:#EDE9FE;color:#6D28D9}
+.menu-item .cat-tag{font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;background:#FEF3C7;color:#92400E;text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -563,6 +570,17 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--primary);font-weigh
           <div class="val" id="dashVoids">0</div>
           <div class="delta" id="dashVoidValue">₱0 reversed</div>
         </div>
+        <!-- === NEW: Expenses === -->
+        <div class="stat-card">
+          <div class="lbl">Expenses</div>
+          <div class="val" id="dashExpenses" style="color:var(--danger)">₱0</div>
+          <div class="delta" id="dashExpensesDelta">0 expenses</div>
+        </div>
+        <div class="stat-card" id="dashNetCard">
+          <div class="lbl">Net Income</div>
+          <div class="val" id="dashNetIncome">₱0</div>
+          <div class="delta" id="dashNetDelta">gross − expenses</div>
+        </div>
       </div>
 
       <div class="card">
@@ -580,12 +598,18 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--primary);font-weigh
         <div id="itemBreakdown"></div>
       </div>
 
+      <!-- === NEW: Expense breakdown === -->
+      <div class="card">
+        <div class="card-title">💸 Expenses Breakdown</div>
+        <div id="expenseBreakdown"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">💰 Cash Drawer</div>
         <div class="setting-item">
           <div>
             <div class="lbl">Expected cash</div>
-            <div class="desc">Cash sales today</div>
+            <div class="desc">Cash sales − cash expenses</div>
           </div>
           <div class="val" style="font-family:'Playfair Display',serif;font-weight:800;color:var(--primary)" id="expectedCash">₱0</div>
         </div>
@@ -597,6 +621,84 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--primary);font-weigh
       </div>
 
       <button class="btn btn-success" onclick="Dash.endOfDay()">🌙 Close End-of-Day</button>
+    </div>
+  </div>
+
+  <!-- EXPENSES PAGE === NEW === -->
+  <div id="page-expenses" class="page">
+    <div id="expensesLocked" class="empty" style="display:none">
+      <div class="ico">🔒</div>
+      <h3 style="font-size:16px;margin-bottom:4px">Owner only</h3>
+      <p style="font-size:13px">Switch to Owner to log expenses</p>
+    </div>
+    <div id="expensesContent">
+      <div class="log-day-bar">
+        <div>
+          <div class="lbl">Today's Expenses</div>
+          <div class="val" id="expDayTotal">₱0</div>
+        </div>
+        <div class="right">
+          <div class="lbl">Entries</div>
+          <div class="val" id="expDayCount" style="font-size:18px">0</div>
+          <button class="refresh-btn" style="color:rgba(255,255,255,0.8)" onclick="App.refreshSales()">🔄 refresh</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📝 New Expense</div>
+
+        <div class="date-panel">
+          <div>
+            <div class="lbl">Date</div>
+            <div style="font-weight:700" id="expTodayDateText"></div>
+          </div>
+          <div class="date-badge">Today</div>
+        </div>
+
+        <div class="field">
+          <label>Category</label>
+          <div class="chip-row" id="expCategoryChips"></div>
+        </div>
+
+        <div class="field">
+          <label>Description</label>
+          <input id="expDescription" placeholder="e.g. Flour 25kg, August salary, Meralco bill">
+        </div>
+
+        <div class="field">
+          <label>Amount ₱</label>
+          <input id="expAmount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+        </div>
+
+        <div class="field">
+          <label>Payment Source</label>
+          <div class="chip-row" id="expSourceChips"></div>
+        </div>
+
+        <div class="field" id="expPayeeField">
+          <label>Payee</label>
+          <div id="expPayeeWrap"></div>
+        </div>
+
+        <div class="field">
+          <label>Reference / Receipt # <span style="text-transform:none;color:var(--muted);font-weight:600">(optional)</span></label>
+          <input id="expReference" placeholder="e.g. OR-1234">
+        </div>
+
+        <div class="field">
+          <label>Notes <span style="text-transform:none;color:var(--muted);font-weight:600">(optional)</span></label>
+          <textarea id="expNotes" placeholder="e.g. paid for August 1-15 cycle"></textarea>
+        </div>
+
+        <div id="expValidation" class="validation"></div>
+
+        <button class="btn" onclick="Expense.submit()">✓ Record Expense</button>
+      </div>
+
+      <div class="card" style="background:var(--bg);border:none">
+        <div class="card-title">📋 Today's Expenses</div>
+        <div id="expTodayList"></div>
+      </div>
     </div>
   </div>
 
@@ -694,6 +796,9 @@ h1,h2,h3,h4{font-family:'Playfair Display',serif;color:var(--primary);font-weigh
     <button class="nav-item" data-tab="dash" onclick="App.tab('dash')">
       <span class="pill"></span><span class="ico">📊</span><span class="lbl">Dash</span>
     </button>
+    <button class="nav-item" data-tab="expenses" onclick="App.tab('expenses')">
+      <span class="pill"></span><span class="ico">💸</span><span class="lbl">Expenses</span>
+    </button>
     <button class="nav-item" data-tab="settings" onclick="App.tab('settings')">
       <span class="pill"></span><span class="ico">⚙️</span><span class="lbl">Settings</span>
     </button>
@@ -747,19 +852,20 @@ const Store = {
 const KEY = {
   api:'pdc.apiUrl', pin:'pdc.pin', sellers:'pdc.sellers', menu:'pdc.menu',
   threshold:'pdc.stockThreshold', sales:'pdc.sales', queue:'pdc.queue',
-  voids:'pdc.voids', closed:'pdc.closed'
+  voids:'pdc.voids', closed:'pdc.closed',
+  expenses:'pdc.expenses' // === NEW: Expenses ===
 };
 
 /* ---------- Default seed data ---------- */
 const DEFAULT_MENU = [
-  {id:1,name:'Sourdough Bread', price:120, cost:0, soldOut:false, pinned:false, order:1},
-  {id:2,name:'Pandesal', price:5, cost:0, soldOut:false, pinned:true, order:2},
-  {id:3,name:'Ensaymada', price:35, cost:0, soldOut:false, pinned:true, order:3},
-  {id:4,name:'Ube Cake', price:850, cost:0, soldOut:false, pinned:false, order:4},
-  {id:5,name:'Cheese Bread', price:12, cost:0, soldOut:false, pinned:false, order:5},
-  {id:6,name:'Chocolate Cupcake', price:45, cost:0, soldOut:false, pinned:false, order:6},
-  {id:7,name:'Polvoron', price:8, cost:0, soldOut:false, pinned:false, order:7},
-  {id:8,name:'Hopia', price:15, cost:0, soldOut:false, pinned:false, order:8},
+  {id:1,name:'Sourdough Bread', price:120, cost:0, soldOut:false, pinned:false, order:1, category:'Bakery'},
+  {id:2,name:'Pandesal', price:5, cost:0, soldOut:false, pinned:true, order:2, category:'Bakery'},
+  {id:3,name:'Ensaymada', price:35, cost:0, soldOut:false, pinned:true, order:3, category:'Bakery'},
+  {id:4,name:'Ube Cake', price:850, cost:0, soldOut:false, pinned:false, order:4, category:'Bakery'},
+  {id:5,name:'Cheese Bread', price:12, cost:0, soldOut:false, pinned:false, order:5, category:'Bakery'},
+  {id:6,name:'Chocolate Cupcake', price:45, cost:0, soldOut:false, pinned:false, order:6, category:'Bakery'},
+  {id:7,name:'Polvoron', price:8, cost:0, soldOut:false, pinned:false, order:7, category:'Bakery'},
+  {id:8,name:'Hopia', price:15, cost:0, soldOut:false, pinned:false, order:8, category:'Bakery'},
 ];
 const DEFAULT_SELLERS = ['Mama','Ate Cris','Kuya Jay'];
 
@@ -769,6 +875,7 @@ const State = {
   menu:[],
   sellers:[],
   sales:[],
+  expenses:[],                  // === NEW: Expenses ===
   selectedSeller:null,
   selectedPay:'Cash',
   isSuki:false,
@@ -776,7 +883,9 @@ const State = {
   pin:'1234',
   threshold:5,
   filter:'today',
-  online:navigator.onLine
+  online:navigator.onLine,
+  selectedExpCategory:'RawMaterials',  // === NEW: Expenses ===
+  selectedExpSource:'Cash'             // === NEW: Expenses ===
 };
 
 /* ---------- App master ---------- */
@@ -788,6 +897,14 @@ const App = {
     State.menu = Store.get(KEY.menu, DEFAULT_MENU);
     State.threshold = Store.get(KEY.threshold, 5);
     State.sales = Store.get(KEY.sales, []);
+    State.expenses = Store.get(KEY.expenses, []); // === NEW ===
+
+    // === NEW: one-time migration — backfill category on existing menu items ===
+    let menuMigrated = false;
+    State.menu.forEach(m => {
+      if(!m.category){ m.category = 'Bakery'; menuMigrated = true; }
+    });
+    if(menuMigrated) Store.set(KEY.menu, State.menu);
 
     // Show role select
     const cachedRole = sessionStorage.getItem('pdc.role');
@@ -879,9 +996,13 @@ const App = {
     document.getElementById('dashLocked').style.display = role==='owner' ? 'none' : 'block';
     document.getElementById('settingsContent').style.display = role==='owner' ? 'block' : 'none';
     document.getElementById('settingsLocked').style.display = role==='owner' ? 'none' : 'block';
+    // === NEW: Expenses gating ===
+    document.getElementById('expensesContent').style.display = role==='owner' ? 'block' : 'none';
+    document.getElementById('expensesLocked').style.display = role==='owner' ? 'none' : 'block';
+
     document.querySelectorAll('.nav-item').forEach(n=>{
       const t = n.dataset.tab;
-      if((t==='dash'||t==='settings') && role!=='owner') n.classList.add('locked');
+      if((t==='dash'||t==='settings'||t==='expenses') && role!=='owner') n.classList.add('locked');
       else n.classList.remove('locked');
     });
     if(!silent) Toast.show(role==='owner'?'👑 Welcome back, Boss':'👷 Logged in', role==='owner'?'success':'success');
@@ -889,6 +1010,7 @@ const App = {
     Sale.renderMenu();
     Sale.renderSellers();
     Sale.reset();
+    if(role==='owner') Expense.reset(); // === NEW ===
     Sync.update();
     App.refreshSales(silent ? false : true);
     Settings.render();
@@ -904,7 +1026,7 @@ const App = {
   },
 
   tab(name){
-    if((name==='dash'||name==='settings') && State.role!=='owner'){
+    if((name==='dash'||name==='settings'||name==='expenses') && State.role!=='owner'){
       Toast.show('🔒 Owner only', 'warn');
       return;
     }
@@ -916,6 +1038,7 @@ const App = {
     if(name==='log') Log.render();
     if(name==='dash') Dash.render();
     if(name==='settings') Settings.render();
+    if(name==='expenses') Expense.render(); // === NEW ===
     window.scrollTo(0,0);
   },
 
@@ -929,13 +1052,19 @@ const App = {
       if(State.apiUrl){
         const data = await Sync.fetch();
         if(data){
-          if(data.menu && data.menu.length) { State.menu = data.menu; Store.set(KEY.menu, data.menu); Sale.renderMenu(); Settings.renderMenu(); }
+          if(data.menu && data.menu.length) {
+            // === NEW: ensure category on incoming menu ===
+            data.menu.forEach(m=>{ if(!m.category) m.category='Bakery'; });
+            State.menu = data.menu; Store.set(KEY.menu, data.menu); Sale.renderMenu(); Settings.renderMenu();
+          }
           if(data.sellers && data.sellers.length) { State.sellers = data.sellers; Store.set(KEY.sellers, data.sellers); Sale.renderSellers(); Settings.renderSellers();}
           if(data.sales) { State.sales = data.sales; Store.set(KEY.sales, data.sales); }
+          if(data.expenses) { State.expenses = data.expenses; Store.set(KEY.expenses, data.expenses); } // === NEW ===
         }
       }
       Log.render();
       Dash.render();
+      if(State.role==='owner') Expense.render(); // === NEW ===
       App.renderQuickStats();
       if(showToast) Toast.show('Updated ✓','success');
     }catch(e){
@@ -991,11 +1120,27 @@ const Sale = {
       if(a.pinned !== b.pinned) return a.pinned?-1:1;
       return (a.order||999) - (b.order||999);
     });
-    sel.innerHTML = '<option value="">— Choose an item —</option>' + sorted.map(m=>{
-      const star = m.pinned?'⭐ ':'';
-      const so = m.soldOut?' (SOLD OUT)':'';
-      return `<option value="${m.id}" ${m.soldOut?'disabled':''}>${star}${m.name} — ${fmtPeso(m.price)}${so}</option>`;
-    }).join('');
+    // === NEW: group by category ===
+    const groups = {};
+    sorted.forEach(m=>{
+      const cat = m.category || 'Bakery';
+      if(!groups[cat]) groups[cat] = [];
+      groups[cat].push(m);
+    });
+    const groupOrder = ['Bakery','Beverages']; // canonical order
+    Object.keys(groups).forEach(k=>{ if(!groupOrder.includes(k)) groupOrder.push(k); });
+    let html = '<option value="">— Choose an item —</option>';
+    groupOrder.forEach(cat=>{
+      const list = groups[cat]; if(!list || !list.length) return;
+      html += `<optgroup label="${escapeHtml(cat)}">`;
+      list.forEach(m=>{
+        const star = m.pinned?'⭐ ':'';
+        const so = m.soldOut?' (SOLD OUT)':'';
+        html += `<option value="${m.id}" ${m.soldOut?'disabled':''}>${star}${escapeHtml(m.name)} — ${fmtPeso(m.price)}${so}</option>`;
+      });
+      html += '</optgroup>';
+    });
+    sel.innerHTML = html;
   },
 
   renderSellers(){
@@ -1360,6 +1505,25 @@ const Dash = {
     document.getElementById('dashVoids').textContent = voided.length;
     document.getElementById('dashVoidValue').textContent = fmtPeso(voidValue)+' reversed';
 
+    // === NEW: today's expenses ===
+    const todayExp = (State.expenses||[]).filter(e => e.date === todayKey());
+    const validExp = todayExp.filter(e => !e.voided);
+    const expTotal = validExp.reduce((a,e)=>a+Number(e.amount||0),0);
+    const net = gross - expTotal;
+    const expEl = document.getElementById('dashExpenses');
+    const expDeltaEl = document.getElementById('dashExpensesDelta');
+    if(expEl){ expEl.textContent = fmtPeso(expTotal); }
+    if(expDeltaEl){ expDeltaEl.textContent = validExp.length+' expense'+(validExp.length===1?'':'s'); }
+    const netEl = document.getElementById('dashNetIncome');
+    const netCard = document.getElementById('dashNetCard');
+    if(netEl) netEl.textContent = (net<0 ? '−' : '') + fmtPeso(Math.abs(net));
+    if(netCard){
+      netCard.classList.toggle('net-positive', net>=0);
+      netCard.classList.toggle('net-negative', net<0);
+    }
+    const netDeltaEl = document.getElementById('dashNetDelta');
+    if(netDeltaEl) netDeltaEl.textContent = net>=0 ? 'gross − expenses' : 'in the red today';
+
     // payment breakdown
     const cash = valid.filter(s=>s.payment==='Cash').reduce((a,s)=>a+Number(s.total),0)
                 + valid.filter(s=>s.payment==='Split').reduce((a,s)=>a+Number(s.splitCash||0),0);
@@ -1404,8 +1568,35 @@ const Dash = {
       </div>
     `).join('') : '<div style="color:var(--muted);font-size:13px">No items sold yet</div>';
 
-    document.getElementById('expectedCash').textContent = fmtPeso(cash);
-    Dash._expectedCash = cash;
+    // === NEW: expense breakdown by category ===
+    const byCat = {};
+    validExp.forEach(e=>{
+      const k = e.category || 'Other';
+      if(!byCat[k]) byCat[k] = {total:0, count:0};
+      byCat[k].total += Number(e.amount)||0;
+      byCat[k].count += 1;
+    });
+    const expBdEl = document.getElementById('expenseBreakdown');
+    if(expBdEl){
+      const cList = Object.keys(byCat).sort((a,b)=>byCat[b].total-byCat[a].total);
+      expBdEl.innerHTML = cList.length ? cList.map(k=>{
+        const labelObj = (Expense.CATEGORIES.find(c=>c.key===k)||{label:k});
+        return `<div class="seller-bd">
+          <div><div class="name">${labelObj.label}</div><div class="count">${byCat[k].count} entr${byCat[k].count===1?'y':'ies'}</div></div>
+          <div class="amt" style="color:var(--danger)">−${fmtPeso(byCat[k].total)}</div>
+        </div>`;
+      }).join('') : '<div style="color:var(--muted);font-size:13px">No expenses yet today</div>';
+    }
+
+    // === UPDATED: cash drawer math = cash sales − cash expenses ===
+    const cashExpenses = validExp.filter(e => e.paymentSource === 'Cash')
+      .reduce((a,e)=>a+Number(e.amount||0), 0);
+    const expectedCash = cash - cashExpenses;
+    document.getElementById('expectedCash').textContent = fmtPeso(expectedCash);
+    Dash._expectedCash = expectedCash;
+    Dash._cashSales = cash;
+    Dash._cashExpenses = cashExpenses;
+    Dash._expensesTotal = expTotal;
     Dash.reconcile();
   },
   bar(label, value, max, color){
@@ -1432,10 +1623,274 @@ const Dash = {
   endOfDay(){
     if(!confirm('Close end-of-day? This stamps the day in your records.')) return;
     const closed = Store.get(KEY.closed, []);
-    closed.push({date: todayKey(), expected:Dash._expectedCash, counted:Number(document.getElementById('countedCash').value)||0, closedAt:nowIso()});
+    closed.push({
+      date: todayKey(),
+      expected: Dash._expectedCash,
+      counted: Number(document.getElementById('countedCash').value)||0,
+      cashSales: Dash._cashSales || 0,         // === NEW ===
+      cashExpenses: Dash._cashExpenses || 0,   // === NEW ===
+      expensesTotal: Dash._expensesTotal || 0, // === NEW ===
+      closedAt: nowIso()
+    });
     Store.set(KEY.closed, closed);
     Sync.queue({op:'closeEod', payload:closed[closed.length-1]});
     Toast.show('🌙 End-of-day saved','success');
+    Sync.flush();
+  }
+};
+
+/* ---------- Expenses === NEW === ---------- */
+const Expense = {
+  CATEGORIES: [
+    {key:'Salary',       label:'💵 Salary'},
+    {key:'RawMaterials', label:'🌾 Raw Materials'},
+    {key:'Resale',       label:'🥤 Resale'},
+    {key:'Utilities',    label:'⚡ Utilities'},
+    {key:'Rent',         label:'🏠 Rent'},
+    {key:'Repairs',      label:'🔧 Repairs'},
+    {key:'Other',        label:'📦 Other'}
+  ],
+  SOURCES: [
+    {key:'Cash',        label:'💵 Cash'},
+    {key:'GCash',       label:'📱 GCash'},
+    {key:'Bank',        label:'🏦 Bank'},
+    {key:'OwnerPocket', label:"👛 Owner's Pocket"}
+  ],
+
+  render(){
+    if(State.role !== 'owner') return;
+    document.getElementById('expTodayDateText').textContent = fmtDate(new Date());
+    Expense.renderCategoryChips();
+    Expense.renderPaymentSourceChips();
+    Expense.onCategoryChange();
+    Expense.renderTodayLog();
+  },
+
+  reset(){
+    const desc = document.getElementById('expDescription'); if(desc) desc.value = '';
+    const amt = document.getElementById('expAmount'); if(amt) amt.value = '';
+    const ref = document.getElementById('expReference'); if(ref) ref.value = '';
+    const notes = document.getElementById('expNotes'); if(notes) notes.value = '';
+    State.selectedExpCategory = 'RawMaterials';
+    State.selectedExpSource = 'Cash';
+    const v = document.getElementById('expValidation'); if(v) v.classList.remove('active');
+    Expense.renderCategoryChips();
+    Expense.renderPaymentSourceChips();
+    Expense.onCategoryChange();
+  },
+
+  renderCategoryChips(){
+    const wrap = document.getElementById('expCategoryChips');
+    if(!wrap) return;
+    wrap.innerHTML = Expense.CATEGORIES.map(c =>
+      `<button class="chip ${State.selectedExpCategory===c.key?'selected':''}" data-cat="${c.key}">${c.label}</button>`
+    ).join('');
+    wrap.querySelectorAll('.chip').forEach(c=>{
+      c.addEventListener('click', ()=>{
+        State.selectedExpCategory = c.dataset.cat;
+        wrap.querySelectorAll('.chip').forEach(x=>x.classList.remove('selected'));
+        c.classList.add('selected');
+        Expense.onCategoryChange();
+      });
+    });
+  },
+
+  renderPaymentSourceChips(){
+    const wrap = document.getElementById('expSourceChips');
+    if(!wrap) return;
+    wrap.innerHTML = Expense.SOURCES.map(s =>
+      `<button class="chip ${State.selectedExpSource===s.key?'selected':''}" data-src="${s.key}">${s.label}</button>`
+    ).join('');
+    wrap.querySelectorAll('.chip').forEach(c=>{
+      c.addEventListener('click', ()=>{
+        State.selectedExpSource = c.dataset.src;
+        wrap.querySelectorAll('.chip').forEach(x=>x.classList.remove('selected'));
+        c.classList.add('selected');
+      });
+    });
+  },
+
+  onCategoryChange(){
+    const wrap = document.getElementById('expPayeeWrap');
+    if(!wrap) return;
+    if(State.selectedExpCategory === 'Salary'){
+      const opts = (State.sellers||[]).map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      wrap.innerHTML = `<select id="expPayee">
+        <option value="">— Choose seller —</option>
+        ${opts}
+      </select>`;
+    } else {
+      wrap.innerHTML = `<input id="expPayee" placeholder="e.g. Meralco, supplier name">`;
+    }
+  },
+
+  validate(){
+    const errs = [];
+    const desc = document.getElementById('expDescription').value.trim();
+    const amount = Number(document.getElementById('expAmount').value);
+    const payeeEl = document.getElementById('expPayee');
+    const payee = payeeEl ? payeeEl.value.trim() : '';
+    if(!desc) errs.push('Enter a description');
+    if(!amount || amount <= 0) errs.push('Enter a valid amount');
+    if(!State.selectedExpCategory) errs.push('Pick a category');
+    if(!State.selectedExpSource) errs.push('Pick a payment source');
+    if(State.selectedExpCategory === 'Salary' && !payee) errs.push('Choose the payee for salary');
+    return errs;
+  },
+
+  submit(){
+    const errs = Expense.validate();
+    const v = document.getElementById('expValidation');
+    if(errs.length){
+      v.textContent = errs.join(' · ');
+      v.classList.add('active');
+      v.scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    v.classList.remove('active');
+
+    const payeeEl = document.getElementById('expPayee');
+    const expenseId = 'exp_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+
+    const exp = {
+      id: expenseId,
+      timestamp: nowIso(),
+      date: todayKey(),
+      category: State.selectedExpCategory,
+      description: document.getElementById('expDescription').value.trim(),
+      amount: Number(document.getElementById('expAmount').value) || 0,
+      paymentSource: State.selectedExpSource,
+      payee: payeeEl ? payeeEl.value.trim() : '',
+      reference: document.getElementById('expReference').value.trim(),
+      notes: document.getElementById('expNotes').value.trim(),
+      voided: false,
+      voidReason: '',
+      voidedAt: '',
+      recordedBy: 'owner',
+      device: Sync.deviceId()
+    };
+
+    State.expenses.unshift(exp);
+    Store.set(KEY.expenses, State.expenses);
+    Sync.queue({op:'addExpense', payload:exp});
+    Toast.show('✓ Expense recorded · '+fmtPeso(exp.amount),'success');
+    Expense.reset();
+    Expense.renderTodayLog();
+    Dash.render();
+    Sync.flush();
+  },
+
+  renderTodayLog(){
+    const wrap = document.getElementById('expTodayList');
+    if(!wrap) return;
+    const today = State.expenses.filter(e => e.date === todayKey());
+    today.sort((a,b)=> new Date(b.timestamp) - new Date(a.timestamp));
+
+    const validToday = today.filter(e => !e.voided);
+    const total = validToday.reduce((a,e)=>a+Number(e.amount||0),0);
+    document.getElementById('expDayTotal').textContent = fmtPeso(total);
+    document.getElementById('expDayCount').textContent = validToday.length;
+
+    if(today.length === 0){
+      wrap.innerHTML = '<div class="empty"><div class="ico">💸</div><h3 style="font-size:16px;margin-bottom:4px">No expenses today</h3><p style="font-size:13px">Log salaries, supplies, utilities, etc.</p></div>';
+      return;
+    }
+
+    wrap.innerHTML = today.map(e=>{
+      const catLabel = (Expense.CATEGORIES.find(c=>c.key===e.category)||{label:e.category}).label;
+      const srcLabel = (Expense.SOURCES.find(s=>s.key===e.paymentSource)||{label:e.paymentSource}).label;
+      const voidStamp = e.voided ? '<div class="void-stamp">VOIDED</div>' : '';
+      const ownerActions = (!e.voided) ?
+        `<div class="sale-actions">
+           <button onclick="Expense.editExpense('${e.id}')">✎ Edit</button>
+           <button class="danger" onclick="Expense.voidExpense('${e.id}')">⊘ Void</button>
+         </div>` : '';
+      const payee = e.payee ? `<span class="badge seller">👤 ${escapeHtml(e.payee)}</span>` : '';
+      const ref = e.reference ? `<span class="badge" style="background:#E5E7EB;color:#374151">#${escapeHtml(e.reference)}</span>` : '';
+      return `<div class="sale-card ${e.voided?'voided':''}">
+        ${voidStamp}
+        <div class="sale-card-row">
+          <div class="sale-item">${escapeHtml(e.description||'(no description)')}</div>
+          <div class="sale-total" style="color:var(--danger)">−${fmtPeso(e.amount)}</div>
+        </div>
+        <div class="sale-card-row">
+          <div class="sale-meta">
+            <span class="badge cat">${catLabel}</span>
+            <span class="badge exp-src">${srcLabel}</span>
+            ${payee}
+            ${ref}
+          </div>
+          <div class="sale-time">${fmtTime(e.timestamp)}</div>
+        </div>
+        ${e.notes ? '<div style="font-size:12px;color:var(--muted);font-style:italic;margin-top:2px">📝 '+escapeHtml(e.notes)+'</div>' : ''}
+        ${e.voided ? '<div style="font-size:11px;color:var(--danger);font-weight:700;margin-top:2px">Reason: '+escapeHtml(e.voidReason||'—')+'</div>':''}
+        ${ownerActions}
+      </div>`;
+    }).join('');
+  },
+
+  voidExpense(id){
+    if(State.role !== 'owner') return;
+    Modal.show(`<h3>Void Expense</h3>
+      <p class="sub">This permanently marks the expense as voided. The original is preserved in the audit log.</p>
+      <div class="field"><label>Reason for void</label><input id="expVoidReason" placeholder="e.g. Wrong amount entered"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="Modal.hide()">Cancel</button>
+        <button class="btn btn-danger" onclick="Expense._confirmVoid('${id}')">Confirm Void</button>
+      </div>`);
+  },
+  _confirmVoid(id){
+    const reason = document.getElementById('expVoidReason').value.trim() || 'No reason';
+    const idx = State.expenses.findIndex(e=>e.id===id);
+    if(idx<0) return;
+    const voidedAt = nowIso();
+    State.expenses[idx].voided = true;
+    State.expenses[idx].voidReason = reason;
+    State.expenses[idx].voidedAt = voidedAt;
+    Store.set(KEY.expenses, State.expenses);
+    Sync.queue({op:'voidExpense', payload:{id, reason, voidedAt}});
+    Modal.hide();
+    Toast.show('Expense voided','warn');
+    Expense.renderTodayLog();
+    Dash.render();
+    Sync.flush();
+  },
+
+  editExpense(id){
+    if(State.role !== 'owner') return;
+    const e = State.expenses.find(x=>x.id===id);
+    if(!e) return;
+    const isSalary = e.category === 'Salary';
+    const payeeField = isSalary
+      ? `<select id="eExpPayee">${(State.sellers||[]).map(s=>`<option value="${escapeHtml(s)}" ${s===e.payee?'selected':''}>${escapeHtml(s)}</option>`).join('')}</select>`
+      : `<input id="eExpPayee" value="${escapeHtml(e.payee||'')}">`;
+    Modal.show(`<h3>Edit Expense</h3>
+      <p class="sub">Adjust amount, description, payee, reference, or notes. Category &amp; payment source are read-only — void and re-enter to change.</p>
+      <div class="field"><label>Category</label><input value="${escapeHtml(e.category)}" readonly></div>
+      <div class="field"><label>Description</label><input id="eExpDesc" value="${escapeHtml(e.description||'')}"></div>
+      <div class="field"><label>Amount ₱</label><input id="eExpAmount" type="number" inputmode="decimal" value="${e.amount}"></div>
+      <div class="field"><label>Payee</label>${payeeField}</div>
+      <div class="field"><label>Reference</label><input id="eExpRef" value="${escapeHtml(e.reference||'')}"></div>
+      <div class="field"><label>Notes</label><textarea id="eExpNotes">${escapeHtml(e.notes||'')}</textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="Modal.hide()">Cancel</button>
+        <button class="btn" onclick="Expense._confirmEdit('${id}')">Save</button>
+      </div>`);
+  },
+  _confirmEdit(id){
+    const e = State.expenses.find(x=>x.id===id);
+    if(!e) return;
+    e.description = document.getElementById('eExpDesc').value.trim() || e.description;
+    e.amount = Number(document.getElementById('eExpAmount').value) || e.amount;
+    e.payee = (document.getElementById('eExpPayee').value || '').trim();
+    e.reference = document.getElementById('eExpRef').value.trim();
+    e.notes = document.getElementById('eExpNotes').value;
+    Store.set(KEY.expenses, State.expenses);
+    Sync.queue({op:'editExpense', payload:e});
+    Modal.hide();
+    Toast.show('Expense updated','success');
+    Expense.renderTodayLog();
+    Dash.render();
     Sync.flush();
   }
 };
@@ -1502,7 +1957,7 @@ const Settings = {
     wrap.innerHTML = sorted.map(m=>`
       <div class="menu-item ${m.soldOut?'soldout':''}">
         <div class="info">
-          <div class="name">${escapeHtml(m.name)} ${m.pinned?'<span class="tag pin">PIN</span>':''} ${m.soldOut?'<span class="tag so">OUT</span>':''}</div>
+          <div class="name">${escapeHtml(m.name)} <span class="cat-tag">${escapeHtml(m.category||'Bakery')}</span> ${m.pinned?'<span class="tag pin">PIN</span>':''} ${m.soldOut?'<span class="tag so">OUT</span>':''}</div>
           <div class="price">${fmtPeso(m.price)}${m.cost?(' · cost '+fmtPeso(m.cost)):''}</div>
         </div>
         <div class="actions">
@@ -1534,6 +1989,12 @@ const Settings = {
   addMenuItem(){
     Modal.show(`<h3>Add Menu Item</h3>
       <div class="field"><label>Item Name</label><input id="newItemName" placeholder="e.g. Suman" autofocus></div>
+      <div class="field"><label>Category</label>
+        <select id="newItemCategory">
+          <option value="Bakery">🥖 Bakery</option>
+          <option value="Beverages">🥤 Beverages</option>
+        </select>
+      </div>
       <div class="row">
         <div class="field"><label>Price ₱</label><input id="newItemPrice" type="number" inputmode="decimal"></div>
         <div class="field"><label>Cost ₱ <span style="text-transform:none;color:var(--muted);font-weight:600">(optional)</span></label><input id="newItemCost" type="number" inputmode="decimal"></div>
@@ -1547,9 +2008,10 @@ const Settings = {
     const name = document.getElementById('newItemName').value.trim();
     const price = Number(document.getElementById('newItemPrice').value)||0;
     const cost = Number(document.getElementById('newItemCost').value)||0;
+    const category = document.getElementById('newItemCategory').value || 'Bakery';
     if(!name || !price){ Toast.show('Name and price required','error'); return; }
     const maxId = State.menu.reduce((a,m)=>Math.max(a,m.id),0);
-    State.menu.push({id:maxId+1, name, price, cost, soldOut:false, pinned:false, order:State.menu.length+1});
+    State.menu.push({id:maxId+1, name, price, cost, soldOut:false, pinned:false, order:State.menu.length+1, category});
     Modal.hide();
     Settings._saveMenu();
   },
@@ -1557,6 +2019,12 @@ const Settings = {
     const m = State.menu.find(x=>x.id===id);
     Modal.show(`<h3>Edit Item</h3>
       <div class="field"><label>Item Name</label><input id="eItemName" value="${escapeHtml(m.name)}"></div>
+      <div class="field"><label>Category</label>
+        <select id="eItemCategory">
+          <option value="Bakery" ${(m.category||'Bakery')==='Bakery'?'selected':''}>🥖 Bakery</option>
+          <option value="Beverages" ${m.category==='Beverages'?'selected':''}>🥤 Beverages</option>
+        </select>
+      </div>
       <div class="row">
         <div class="field"><label>Price ₱</label><input id="eItemPrice" type="number" value="${m.price}"></div>
         <div class="field"><label>Cost ₱</label><input id="eItemCost" type="number" value="${m.cost||0}"></div>
@@ -1571,6 +2039,7 @@ const Settings = {
     m.name = document.getElementById('eItemName').value.trim() || m.name;
     m.price = Number(document.getElementById('eItemPrice').value)||m.price;
     m.cost = Number(document.getElementById('eItemCost').value)||0;
+    m.category = document.getElementById('eItemCategory').value || m.category || 'Bakery';
     Modal.hide();
     Settings._saveMenu();
   },
@@ -1627,8 +2096,9 @@ const Settings = {
 
   resetLocal(){
     if(!confirm('Reset all local data? Server data is unaffected.')) return;
-    [KEY.sales, KEY.queue, KEY.closed].forEach(k=>Store.rem(k));
+    [KEY.sales, KEY.queue, KEY.closed, KEY.expenses].forEach(k=>Store.rem(k));
     State.sales = [];
+    State.expenses = [];
     Toast.show('Local data cleared','warn');
     App.refreshSales(true);
   }
